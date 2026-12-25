@@ -57,7 +57,7 @@
   <!-- Cài đặt API Key -->
   <div id="settingsPanel" class="card hidden">
     <div class="card-title">Cấu hình Gemini API Key</div>
-    <label>Dán API Key (lưu an toàn trên máy của bạn, không gửi đi nơi khác):</label>
+    <label>Dán API Key (lưu an toàn trên máy của bạn):</label>
     <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
     <button class="btn btn-primary" onclick="saveApiKey()">💾 Lưu API Key</button>
     <div id="apiStatus" class="status"></div>
@@ -117,25 +117,25 @@
     <div id="status2" class="status"></div>
   </div>
 
-  <!-- PHẦN 3: TÍNH TỈ TRỌNG HÀNG HÓA -->
+  <!-- PHẦN 3: TỈ TRỌNG HÀNG HÓA -->
   <div class="card">
     <div class="card-title">
       <span>3. Tỉ trọng hàng hóa (Tùy chọn)</span>
-      <span class="badge">ρh = Ph / Vh</span>
+      <span class="badge">Ph = ΔV × ρh</span>
     </div>
     <div class="grid-2">
       <div>
-        <label>Thể tích hàng Vh (m³)</label>
-        <input type="number" step="0.01" id="vhInput" placeholder="vd: 750">
+        <label>Tỉ trọng hàng ρh (t/m³)</label>
+        <input type="number" step="0.001" id="rhohInput" placeholder="vd: 0.750">
       </div>
       <div>
-        <label>Tỉ trọng chuẩn ρh (t/m³)</label>
-        <input type="number" step="0.001" id="rhohInput" placeholder="vd: 1.400">
+        <label>Thể tích hàng Vh (m³ - nếu có)</label>
+        <input type="number" step="0.01" id="vhInput" placeholder="vd: 750">
       </div>
     </div>
     <div class="status" style="color: var(--muted);">
-      • Nhập <b>Vh (m³)</b> để tính tỉ trọng hàng hóa thực tế.<br>
-      • Hoặc nhập <b>ρh (t/m³)</b> để ước tính thể tích hàng hóa trong khoang.
+      • Nhập <b>ρh</b> để tính khối lượng = <b>(V2 − V1) × ρh</b>.<br>
+      • Hoặc để trống để tính theo chuẩn SI-03: <b>(D2 − P2) − (D1 − P1)</b>.
     </div>
   </div>
 
@@ -145,8 +145,8 @@
 
   <!-- KẾT QUẢ -->
   <div id="resultPanel" class="result-box hidden">
-    <div style="font-size:0.85rem; color:var(--muted);">Khối lượng hàng hóa ước tính (Ph):</div>
-    <div id="phOutput" class="big-num">0.00 tấn</div>
+    <div style="font-size:0.85rem; color:var(--muted);" id="phLabel">Chênh lệch thể tích chiếm nước (ΔV = V2 − V1):</div>
+    <div id="deltaVOutput" class="big-num">0.00 m³</div>
 
     <div class="row-info"><span>Chiều chìm TB không hàng (Ttb1 / Tf1):</span><span id="outT1">-</span></div>
     <div class="row-info"><span>Thể tích chiếm nước V1 (m³):</span><span id="outV1">-</span></div>
@@ -156,9 +156,9 @@
     <div class="row-info"><span>Thể tích chiếm nước V2 (m³):</span><span id="outV2">-</span></div>
     <div class="row-info"><span>Trọng lượng chiếm nước D2 (tấn):</span><span id="outD2">-</span></div>
 
-    <div class="row-info"><span>Chênh lệch (D2 - P2) - (D1 - P1):</span><span id="outNet">-</span></div>
+    <div class="row-info"><span>Khối lượng SI-03 (D2 - P2) - (D1 - P1):</span><span id="outNet">-</span></div>
     <div class="row-info"><span>Tỉ trọng hàng hóa (ρh):</span><span id="outCargoDensity">-</span></div>
-    <div class="row-info"><span>Thể tích hàng hóa (Vh):</span><span id="outCargoVol">-</span></div>
+    <div class="row-info"><span>Khối lượng hàng quy đổi (tấn):</span><span id="outCargoTons" style="color:var(--green);">-</span></div>
 
     <div id="aiFeedback" class="ai-note hidden"></div>
   </div>
@@ -167,15 +167,14 @@
   // === THÔNG SỐ CỐ ĐỊNH SG-7092 (SỔ 02445/20V50) ===
   const SHIP = {
     name: "SG-7092",
-    Ltt: 55.40,   // Chiều dài tính thể tích (m)
-    Lm: 16.00,    // Khoảng cách thước mũi đến giữa tàu (m)
-    Ld: 16.00,    // Khoảng cách thước lái đến giữa tàu (m)
-    maxDraft: 370 // Chiều chìm thiết kế tối đa (cm)
+    Ltt: 55.40,
+    Lm: 16.00,
+    Ld: 16.00,
+    maxDraft: 370
   };
 
   // === BẢNG TRA SI-03 ĐẦY ĐỦ 0 -> 410 CM (SỔ 02445/20V50) ===
   const SI03_TABLE = [
-    // Trang 5: 0 -> 65 cm
     { t: 0, v: 0.000, xf: 0.000 },
     { t: 1, v: 0.494, xf: 0.057 },
     { t: 2, v: 1.089, xf: 0.112 },
@@ -242,8 +241,6 @@
     { t: 63, v: 175.912, xf: 0.827 },
     { t: 64, v: 179.612, xf: 0.824 },
     { t: 65, v: 183.324, xf: 0.820 },
-
-    // Trang 6: 66 -> 139 cm
     { t: 66, v: 187.049, xf: 0.817 },
     { t: 67, v: 190.787, xf: 0.812 },
     { t: 68, v: 194.537, xf: 0.808 },
@@ -318,8 +315,6 @@
     { t: 137, v: 484.067, xf: 0.034 },
     { t: 138, v: 488.420, xf: 0.022 },
     { t: 139, v: 492.777, xf: 0.010 },
-
-    // Trang 7: 140 -> 213 cm
     { t: 140, v: 497.139, xf: -0.001 },
     { t: 141, v: 501.504, xf: -0.013 },
     { t: 142, v: 505.873, xf: -0.025 },
@@ -394,8 +389,6 @@
     { t: 211, v: 817.825, xf: -0.835 },
     { t: 212, v: 822.492, xf: -0.846 },
     { t: 213, v: 827.161, xf: -0.858 },
-
-    // Trang 8: 214 -> 287 cm
     { t: 214, v: 831.832, xf: -0.869 },
     { t: 215, v: 836.506, xf: -0.880 },
     { t: 216, v: 841.183, xf: -0.891 },
@@ -470,8 +463,6 @@
     { t: 285, v: 1170.546, xf: -1.451 },
     { t: 286, v: 1175.446, xf: -1.456 },
     { t: 287, v: 1180.348, xf: -1.461 },
-
-    // Trang 9: 288 -> 361 cm
     { t: 288, v: 1185.251, xf: -1.466 },
     { t: 289, v: 1190.156, xf: -1.471 },
     { t: 290, v: 1195.063, xf: -1.476 },
@@ -546,8 +537,6 @@
     { t: 359, v: 1537.427, xf: -1.591 },
     { t: 360, v: 1542.444, xf: -1.589 },
     { t: 361, v: 1547.463, xf: -1.588 },
-
-    // Trang 10: 362 -> 410 cm
     { t: 362, v: 1552.483, xf: -1.586 },
     { t: 363, v: 1557.505, xf: -1.584 },
     { t: 364, v: 1562.528, xf: -1.583 },
@@ -631,7 +620,7 @@
     return { v: 0, xf: 0 };
   }
 
-  // Tính 1 trạng thái theo 5 bước SI-03
+  // Tính 1 trạng thái theo chuẩn 5 bước SI-03
   function computeState(idx) {
     const num = id => parseFloat(document.getElementById(id + idx).value);
     const mL = num("mL"), mR = num("mR");
@@ -645,12 +634,11 @@
     const Tm = (mL + mR) / 2;
     const Tg = (gL + gR) / 2;
     const Td = (dL + dR) / 2;
-    const Ttb = (Tm + 6 * Tg + Td) / 8; // cm
+    const Ttb = (Tm + 6 * Tg + Td) / 8;
 
-    // Hiệu chỉnh độ chúi sơ bộ bằng Xf
     const init = interpolate(Ttb);
-    const LBM = SHIP.Lm + SHIP.Ld; // Khoảng cách giữa thước mũi và lái (32m)
-    const trim = (Td - Tm) / 100;  // Độ chúi (m)
+    const LBM = SHIP.Lm + SHIP.Ld;
+    const trim = (Td - Tm) / 100;
     const dT_cm = (trim * init.xf / LBM) * 100;
     const Tf = Ttb + dT_cm;
 
@@ -667,11 +655,13 @@
       alert("Vui lòng nhập đủ 6 số đo mớn nước cho cả Sà lan nổi (1) và Sà lan có hàng (2).");
       return;
     }
-    const Ph = s2.net - s1.net;
-    lastResult = { s1, s2, Ph };
+
+    const deltaV = s2.V - s1.V;     // Thể tích chiếm nước chênh lệch (m³)
+    const Ph = s2.net - s1.net;     // Khối lượng chuẩn SI-03 (tấn)
+    lastResult = { s1, s2, deltaV, Ph };
 
     document.getElementById("resultPanel").classList.remove("hidden");
-    document.getElementById("phOutput").textContent = Ph.toFixed(2) + " tấn";
+    document.getElementById("deltaVOutput").textContent = deltaV.toFixed(2) + " m³";
 
     document.getElementById("outT1").textContent = `${s1.Ttb.toFixed(2)} / ${s1.Tf.toFixed(2)} cm`;
     document.getElementById("outV1").textContent = `${s1.V.toFixed(2)} m³`;
@@ -681,24 +671,24 @@
     document.getElementById("outV2").textContent = `${s2.V.toFixed(2)} m³`;
     document.getElementById("outD2").textContent = `${s2.D.toFixed(2)} tấn`;
 
-    document.getElementById("outNet").textContent = `${s2.net.toFixed(2)} - ${s1.net.toFixed(2)} = ${Ph.toFixed(2)} tấn`;
+    document.getElementById("outNet").textContent = `${s2.net.toFixed(2)} − ${s1.net.toFixed(2)} = ${Ph.toFixed(2)} tấn`;
 
-    // Tính tỉ trọng hàng hóa (ρh = Ph / Vh) hoặc thể tích hàng hóa (Vh = Ph / ρh)
-    const vhIn = parseFloat(document.getElementById("vhInput").value);
+    // Tính tỉ trọng hàng hóa: luôn lấy thể tích m³ NHÂN với tỉ trọng ρh (t/m³) để ra tấn
     const rhohIn = parseFloat(document.getElementById("rhohInput").value);
+    const vhIn = parseFloat(document.getElementById("vhInput").value);
 
-    if (!isNaN(vhIn) && vhIn > 0) {
-      const cargoDensity = Ph / vhIn;
-      document.getElementById("outCargoDensity").textContent =
-        `${cargoDensity.toFixed(3)} t/m³ (${(cargoDensity * 1000).toFixed(0)} kg/m³)`;
-      document.getElementById("outCargoVol").textContent = `${vhIn.toFixed(2)} m³ (nhập)`;
-    } else if (!isNaN(rhohIn) && rhohIn > 0) {
-      const estVol = Ph / rhohIn;
-      document.getElementById("outCargoDensity").textContent = `${rhohIn.toFixed(3)} t/m³ (nhập)`;
-      document.getElementById("outCargoVol").textContent = `${estVol.toFixed(2)} m³ (ước tính)`;
+    if (!isNaN(rhohIn) && rhohIn > 0) {
+      const volUsed = (!isNaN(vhIn) && vhIn > 0) ? vhIn : deltaV;
+      const cargoTons = volUsed * rhohIn;
+      document.getElementById("outCargoDensity").textContent = `${rhohIn.toFixed(3)} t/m³`;
+      document.getElementById("outCargoTons").textContent = `${cargoTons.toFixed(2)} tấn (${volUsed.toFixed(2)} m³ × ${rhohIn.toFixed(3)})`;
+    } else if (!isNaN(vhIn) && vhIn > 0) {
+      const estDensity = Ph / vhIn;
+      document.getElementById("outCargoDensity").textContent = `${estDensity.toFixed(3)} t/m³`;
+      document.getElementById("outCargoTons").textContent = `${Ph.toFixed(2)} tấn`;
     } else {
-      document.getElementById("outCargoDensity").textContent = "Chưa nhập Vh hoặc ρh";
-      document.getElementById("outCargoVol").textContent = "-";
+      document.getElementById("outCargoDensity").textContent = "Chưa nhập ρh";
+      document.getElementById("outCargoTons").textContent = `${Ph.toFixed(2)} tấn (theo SI-03)`;
     }
   }
 
@@ -755,6 +745,8 @@
         })
       });
       const data = await res.json();
+      if (data.error) throw new Error(`${data.error.code}: ${data.error.message}`);
+
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error("AI không trả về JSON hợp lệ.");
@@ -772,7 +764,7 @@
     input.value = "";
   }
 
-  // Rà soát sai số bằng Gemini AI
+  // Rà soát sai số bằng Gemini AI (hiện rõ lỗi nếu có)
   async function aiAudit() {
     if (!lastResult) calculate();
     if (!lastResult) return;
@@ -792,7 +784,11 @@
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
       });
       const data = await res.json();
-      box.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Không có phản hồi.";
+      if (data.error) {
+        box.textContent = `❌ Lỗi từ Gemini (${data.error.code}): ${data.error.message}`;
+      } else {
+        box.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Không có phản hồi.";
+      }
     } catch (err) {
       box.textContent = "❌ Lỗi kết nối AI: " + err.message;
     }
