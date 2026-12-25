@@ -26,7 +26,6 @@
     .card-title { font-weight: 700; font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
     .badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #0369a1; color: #e0f2fe; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; }
     input, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 1rem; }
     input:focus { outline: none; border-color: var(--accent); }
@@ -37,8 +36,9 @@
     .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
     .result-box { background: #020617; border: 1px solid var(--accent); border-radius: 12px; padding: 14px; margin-top: 12px; }
     .big-num { font-size: 2rem; font-weight: 800; color: var(--green); margin: 4px 0; }
-    .row-info { display: flex; justify-content: space-between; font-size: 0.88rem; padding: 4px 0; border-bottom: 1px solid #1e293b; }
-    .status { font-size: 0.82rem; color: var(--orange); margin-top: 6px; min-height: 18px; }
+    .row-info { display: flex; justify-content: space-between; font-size: 0.88rem; padding: 5px 0; border-bottom: 1px solid #1e293b; gap: 8px; }
+    .row-info span:last-child { text-align: right; font-weight: 600; }
+    .status { font-size: 0.82rem; color: var(--orange); margin-top: 6px; min-height: 18px; line-height: 1.4; }
     .hidden { display: none; }
     .ai-note { background: #0f172a; border-left: 3px solid var(--accent); padding: 10px; border-radius: 6px; font-size: 0.88rem; line-height: 1.45; margin-top: 10px; white-space: pre-wrap; }
     input[type="file"] { display: none; }
@@ -117,6 +117,28 @@
     <div id="status2" class="status"></div>
   </div>
 
+  <!-- PHẦN 3: TÍNH TỈ TRỌNG HÀNG HÓA -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. Tỉ trọng hàng hóa (Tùy chọn)</span>
+      <span class="badge">ρh = Ph / Vh</span>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Thể tích hàng Vh (m³)</label>
+        <input type="number" step="0.01" id="vhInput" placeholder="vd: 750">
+      </div>
+      <div>
+        <label>Tỉ trọng chuẩn ρh (t/m³)</label>
+        <input type="number" step="0.001" id="rhohInput" placeholder="vd: 1.400">
+      </div>
+    </div>
+    <div class="status" style="color: var(--muted);">
+      • Nhập <b>Vh (m³)</b> để tính tỉ trọng hàng hóa thực tế.<br>
+      • Hoặc nhập <b>ρh (t/m³)</b> để ước tính thể tích hàng hóa trong khoang.
+    </div>
+  </div>
+
   <!-- NÚT TÍNH TOÁN -->
   <button class="btn btn-green" onclick="calculate()">⚡ Tính khối lượng hàng hóa (Offline)</button>
   <button class="btn btn-orange" onclick="aiAudit()">🤖 Kiểm tra sai số bằng Gemini AI</button>
@@ -125,11 +147,19 @@
   <div id="resultPanel" class="result-box hidden">
     <div style="font-size:0.85rem; color:var(--muted);">Khối lượng hàng hóa ước tính (Ph):</div>
     <div id="phOutput" class="big-num">0.00 tấn</div>
+
     <div class="row-info"><span>Chiều chìm TB không hàng (Ttb1 / Tf1):</span><span id="outT1">-</span></div>
-    <div class="row-info"><span>Thể tích V1 / Trọng lượng D1:</span><span id="outD1">-</span></div>
+    <div class="row-info"><span>Thể tích chiếm nước V1 (m³):</span><span id="outV1">-</span></div>
+    <div class="row-info"><span>Trọng lượng chiếm nước D1 (tấn):</span><span id="outD1">-</span></div>
+
     <div class="row-info"><span>Chiều chìm TB có hàng (Ttb2 / Tf2):</span><span id="outT2">-</span></div>
-    <div class="row-info"><span>Thể tích V2 / Trọng lượng D2:</span><span id="outD2">-</span></div>
+    <div class="row-info"><span>Thể tích chiếm nước V2 (m³):</span><span id="outV2">-</span></div>
+    <div class="row-info"><span>Trọng lượng chiếm nước D2 (tấn):</span><span id="outD2">-</span></div>
+
     <div class="row-info"><span>Chênh lệch (D2 - P2) - (D1 - P1):</span><span id="outNet">-</span></div>
+    <div class="row-info"><span>Tỉ trọng hàng hóa (ρh):</span><span id="outCargoDensity">-</span></div>
+    <div class="row-info"><span>Thể tích hàng hóa (Vh):</span><span id="outCargoVol">-</span></div>
+
     <div id="aiFeedback" class="ai-note hidden"></div>
   </div>
 
@@ -642,11 +672,34 @@
 
     document.getElementById("resultPanel").classList.remove("hidden");
     document.getElementById("phOutput").textContent = Ph.toFixed(2) + " tấn";
+
     document.getElementById("outT1").textContent = `${s1.Ttb.toFixed(2)} / ${s1.Tf.toFixed(2)} cm`;
-    document.getElementById("outD1").textContent = `${s1.V.toFixed(2)} m³ / ${s1.D.toFixed(2)} t`;
+    document.getElementById("outV1").textContent = `${s1.V.toFixed(2)} m³`;
+    document.getElementById("outD1").textContent = `${s1.D.toFixed(2)} tấn`;
+
     document.getElementById("outT2").textContent = `${s2.Ttb.toFixed(2)} / ${s2.Tf.toFixed(2)} cm`;
-    document.getElementById("outD2").textContent = `${s2.V.toFixed(2)} m³ / ${s2.D.toFixed(2)} t`;
-    document.getElementById("outNet").textContent = `${s2.net.toFixed(2)} - ${s1.net.toFixed(2)} = ${Ph.toFixed(2)} t`;
+    document.getElementById("outV2").textContent = `${s2.V.toFixed(2)} m³`;
+    document.getElementById("outD2").textContent = `${s2.D.toFixed(2)} tấn`;
+
+    document.getElementById("outNet").textContent = `${s2.net.toFixed(2)} - ${s1.net.toFixed(2)} = ${Ph.toFixed(2)} tấn`;
+
+    // Tính tỉ trọng hàng hóa (ρh = Ph / Vh) hoặc thể tích hàng hóa (Vh = Ph / ρh)
+    const vhIn = parseFloat(document.getElementById("vhInput").value);
+    const rhohIn = parseFloat(document.getElementById("rhohInput").value);
+
+    if (!isNaN(vhIn) && vhIn > 0) {
+      const cargoDensity = Ph / vhIn;
+      document.getElementById("outCargoDensity").textContent =
+        `${cargoDensity.toFixed(3)} t/m³ (${(cargoDensity * 1000).toFixed(0)} kg/m³)`;
+      document.getElementById("outCargoVol").textContent = `${vhIn.toFixed(2)} m³ (nhập)`;
+    } else if (!isNaN(rhohIn) && rhohIn > 0) {
+      const estVol = Ph / rhohIn;
+      document.getElementById("outCargoDensity").textContent = `${rhohIn.toFixed(3)} t/m³ (nhập)`;
+      document.getElementById("outCargoVol").textContent = `${estVol.toFixed(2)} m³ (ước tính)`;
+    } else {
+      document.getElementById("outCargoDensity").textContent = "Chưa nhập Vh hoặc ρh";
+      document.getElementById("outCargoVol").textContent = "-";
+    }
   }
 
   // Nén ảnh trước khi gửi Gemini
