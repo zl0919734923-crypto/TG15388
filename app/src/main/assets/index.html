@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tính Chiều Chìm Sà Lan SG-7092 (SI-03)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    h1 { font-size: 1.25rem; margin: 4px 0; color: var(--accent); }
+    .sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; }
+    .btn-icon { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 0.9rem; cursor: pointer; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .card-title { font-weight: 700; font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #0369a1; color: #e0f2fe; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; }
+    input, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 1rem; }
+    input:focus { outline: none; border-color: var(--accent); }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 0.98rem; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-orange { background: var(--orange); color: #451a03; }
+    .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+    .result-box { background: #020617; border: 1px solid var(--accent); border-radius: 12px; padding: 14px; margin-top: 12px; }
+    .big-num { font-size: 2rem; font-weight: 800; color: var(--green); margin: 4px 0; }
+    .row-info { display: flex; justify-content: space-between; font-size: 0.88rem; padding: 4px 0; border-bottom: 1px solid #1e293b; }
+    .status { font-size: 0.82rem; color: var(--orange); margin-top: 6px; min-height: 18px; }
+    .hidden { display: none; }
+    .ai-note { background: #0f172a; border-left: 3px solid var(--accent); padding: 10px; border-radius: 6px; font-size: 0.88rem; line-height: 1.45; margin-top: 10px; white-space: pre-wrap; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="header-row">
+    <div>
+      <h1>SG-7092 Draft Survey</h1>
+      <div class="sub">Sổ SI-03: 02445/20V50 • Đăng kiểm: V50-05789</div>
+    </div>
+    <button class="btn-icon" onclick="toggleSettings()">⚙️ API</button>
+  </div>
+
+  <!-- Cài đặt API Key -->
+  <div id="settingsPanel" class="card hidden">
+    <div class="card-title">Cấu hình Gemini API Key</div>
+    <label>Dán API Key (lưu an toàn trên máy của bạn, không gửi đi nơi khác):</label>
+    <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+    <button class="btn btn-primary" onclick="saveApiKey()">💾 Lưu API Key</button>
+    <div id="apiStatus" class="status"></div>
+  </div>
+
+  <!-- TRẠNG THÁI 1: SÀ LAN NỔI (KHÔNG HÀNG) -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. Sà lan nổi (Không hàng — D1)</span>
+      <span class="badge">Đơn vị: cm</span>
+    </div>
+
+    <label class="btn btn-outline" for="camEmpty" style="text-align:center; display:block; margin-bottom:10px;">
+      📷 Chụp mớn nước Sà lan nổi (AI đọc số)
+    </label>
+    <input type="file" id="camEmpty" accept="image/*" capture="environment" onchange="handleImageOCR(this, '1')" />
+
+    <div class="grid-2">
+      <div><label>Mũi Trái (cm)</label><input type="number" step="0.1" id="mL1" placeholder="vd: 50"></div>
+      <div><label>Mũi Phải (cm)</label><input type="number" step="0.1" id="mR1" placeholder="vd: 52"></div>
+      <div><label>Giữa Trái (cm)</label><input type="number" step="0.1" id="gL1" placeholder="vd: 54"></div>
+      <div><label>Giữa Phải (cm)</label><input type="number" step="0.1" id="gR1" placeholder="vd: 56"></div>
+      <div><label>Lái Trái (cm)</label><input type="number" step="0.1" id="dL1" placeholder="vd: 58"></div>
+      <div><label>Lái Phải (cm)</label><input type="number" step="0.1" id="dR1" placeholder="vd: 60"></div>
+    </div>
+    <div class="grid-2">
+      <div><label>Tỷ trọng nước ρ1 (t/m³)</label><input type="number" step="0.001" id="rho1" value="1.000"></div>
+      <div><label>Dầu/nước/dằn P1 (tấn)</label><input type="number" step="0.01" id="p1" value="0"></div>
+    </div>
+    <div id="status1" class="status"></div>
+  </div>
+
+  <!-- TRẠNG THÁI 2: SÀ LAN CÓ HÀNG -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. Sà lan có hàng (D2)</span>
+      <span class="badge">Đơn vị: cm</span>
+    </div>
+
+    <label class="btn btn-outline" for="camLoaded" style="text-align:center; display:block; margin-bottom:10px;">
+      📷 Chụp mớn nước Sà lan có hàng (AI đọc số)
+    </label>
+    <input type="file" id="camLoaded" accept="image/*" capture="environment" onchange="handleImageOCR(this, '2')" />
+
+    <div class="grid-2">
+      <div><label>Mũi Trái (cm)</label><input type="number" step="0.1" id="mL2" placeholder="vd: 208"></div>
+      <div><label>Mũi Phải (cm)</label><input type="number" step="0.1" id="mR2" placeholder="vd: 212"></div>
+      <div><label>Giữa Trái (cm)</label><input type="number" step="0.1" id="gL2" placeholder="vd: 218"></div>
+      <div><label>Giữa Phải (cm)</label><input type="number" step="0.1" id="gR2" placeholder="vd: 222"></div>
+      <div><label>Lái Trái (cm)</label><input type="number" step="0.1" id="dL2" placeholder="vd: 230"></div>
+      <div><label>Lái Phải (cm)</label><input type="number" step="0.1" id="dR2" placeholder="vd: 234"></div>
+    </div>
+    <div class="grid-2">
+      <div><label>Tỷ trọng nước ρ2 (t/m³)</label><input type="number" step="0.001" id="rho2" value="1.000"></div>
+      <div><label>Dầu/nước/dằn P2 (tấn)</label><input type="number" step="0.01" id="p2" value="0"></div>
+    </div>
+    <div id="status2" class="status"></div>
+  </div>
+
+  <!-- NÚT TÍNH TOÁN -->
+  <button class="btn btn-green" onclick="calculate()">⚡ Tính khối lượng hàng hóa (Offline)</button>
+  <button class="btn btn-orange" onclick="aiAudit()">🤖 Kiểm tra sai số bằng Gemini AI</button>
+
+  <!-- KẾT QUẢ -->
+  <div id="resultPanel" class="result-box hidden">
+    <div style="font-size:0.85rem; color:var(--muted);">Khối lượng hàng hóa ước tính (Ph):</div>
+    <div id="phOutput" class="big-num">0.00 tấn</div>
+    <div class="row-info"><span>Chiều chìm TB không hàng (Ttb1 / Tf1):</span><span id="outT1">-</span></div>
+    <div class="row-info"><span>Thể tích V1 / Trọng lượng D1:</span><span id="outD1">-</span></div>
+    <div class="row-info"><span>Chiều chìm TB có hàng (Ttb2 / Tf2):</span><span id="outT2">-</span></div>
+    <div class="row-info"><span>Thể tích V2 / Trọng lượng D2:</span><span id="outD2">-</span></div>
+    <div class="row-info"><span>Chênh lệch (D2 - P2) - (D1 - P1):</span><span id="outNet">-</span></div>
+    <div id="aiFeedback" class="ai-note hidden"></div>
+  </div>
+
+<script>
+  // === THÔNG SỐ CỐ ĐỊNH SG-7092 (SỔ 02445/20V50) ===
+  const SHIP = {
+    name: "SG-7092",
+    Ltt: 55.40,   // Chiều dài tính thể tích (m)
+    Lm: 16.00,    // Khoảng cách thước mũi đến giữa tàu (m)
+    Ld: 16.00,    // Khoảng cách thước lái đến giữa tàu (m)
+    maxDraft: 370 // Chiều chìm thiết kế tối đa (cm)
+  };
+
+  // === BẢNG TRA SI-03 ĐẦY ĐỦ 0 -> 410 CM (SỔ 02445/20V50) ===
+  const SI03_TABLE = [
+    // Trang 5: 0 -> 65 cm
+    { t: 0, v: 0.000, xf: 0.000 },
+    { t: 1, v: 0.494, xf: 0.057 },
+    { t: 2, v: 1.089, xf: 0.112 },
+    { t: 3, v: 1.784, xf: 0.165 },
+    { t: 4, v: 2.580, xf: 0.216 },
+    { t: 5, v: 3.476, xf: 0.265 },
+    { t: 6, v: 4.472, xf: 0.312 },
+    { t: 7, v: 5.569, xf: 0.358 },
+    { t: 8, v: 6.766, xf: 0.401 },
+    { t: 9, v: 8.064, xf: 0.443 },
+    { t: 10, v: 9.462, xf: 0.483 },
+    { t: 11, v: 10.960, xf: 0.520 },
+    { t: 12, v: 12.559, xf: 0.556 },
+    { t: 13, v: 14.258, xf: 0.590 },
+    { t: 14, v: 16.057, xf: 0.622 },
+    { t: 15, v: 17.957, xf: 0.652 },
+    { t: 16, v: 19.957, xf: 0.681 },
+    { t: 17, v: 22.058, xf: 0.707 },
+    { t: 18, v: 24.259, xf: 0.731 },
+    { t: 19, v: 26.560, xf: 0.754 },
+    { t: 20, v: 28.962, xf: 0.775 },
+    { t: 21, v: 32.110, xf: 0.780 },
+    { t: 22, v: 35.272, xf: 0.786 },
+    { t: 23, v: 38.446, xf: 0.791 },
+    { t: 24, v: 41.632, xf: 0.796 },
+    { t: 25, v: 44.832, xf: 0.801 },
+    { t: 26, v: 48.044, xf: 0.805 },
+    { t: 27, v: 51.269, xf: 0.810 },
+    { t: 28, v: 54.507, xf: 0.814 },
+    { t: 29, v: 57.758, xf: 0.818 },
+    { t: 30, v: 61.022, xf: 0.822 },
+    { t: 31, v: 64.298, xf: 0.825 },
+    { t: 32, v: 67.588, xf: 0.828 },
+    { t: 33, v: 70.890, xf: 0.831 },
+    { t: 34, v: 74.205, xf: 0.834 },
+    { t: 35, v: 77.532, xf: 0.837 },
+    { t: 36, v: 80.873, xf: 0.840 },
+    { t: 37, v: 84.226, xf: 0.842 },
+    { t: 38, v: 87.593, xf: 0.844 },
+    { t: 39, v: 90.972, xf: 0.846 },
+    { t: 40, v: 94.363, xf: 0.847 },
+    { t: 41, v: 97.768, xf: 0.849 },
+    { t: 42, v: 101.185, xf: 0.850 },
+    { t: 43, v: 104.616, xf: 0.851 },
+    { t: 44, v: 108.059, xf: 0.852 },
+    { t: 45, v: 111.515, xf: 0.853 },
+    { t: 46, v: 114.983, xf: 0.853 },
+    { t: 47, v: 118.465, xf: 0.853 },
+    { t: 48, v: 121.959, xf: 0.853 },
+    { t: 49, v: 125.466, xf: 0.853 },
+    { t: 50, v: 128.986, xf: 0.852 },
+    { t: 51, v: 132.519, xf: 0.852 },
+    { t: 52, v: 136.065, xf: 0.851 },
+    { t: 53, v: 139.623, xf: 0.850 },
+    { t: 54, v: 143.194, xf: 0.848 },
+    { t: 55, v: 146.778, xf: 0.847 },
+    { t: 56, v: 150.375, xf: 0.845 },
+    { t: 57, v: 153.985, xf: 0.843 },
+    { t: 58, v: 157.608, xf: 0.841 },
+    { t: 59, v: 161.243, xf: 0.839 },
+    { t: 60, v: 164.891, xf: 0.836 },
+    { t: 61, v: 168.552, xf: 0.833 },
+    { t: 62, v: 172.226, xf: 0.831 },
+    { t: 63, v: 175.912, xf: 0.827 },
+    { t: 64, v: 179.612, xf: 0.824 },
+    { t: 65, v: 183.324, xf: 0.820 },
+
+    // Trang 6: 66 -> 139 cm
+    { t: 66, v: 187.049, xf: 0.817 },
+    { t: 67, v: 190.787, xf: 0.812 },
+    { t: 68, v: 194.537, xf: 0.808 },
+    { t: 69, v: 198.301, xf: 0.804 },
+    { t: 70, v: 202.253, xf: 0.795 },
+    { t: 71, v: 206.218, xf: 0.786 },
+    { t: 72, v: 210.193, xf: 0.777 },
+    { t: 73, v: 214.181, xf: 0.768 },
+    { t: 74, v: 218.180, xf: 0.759 },
+    { t: 75, v: 222.191, xf: 0.750 },
+    { t: 76, v: 226.214, xf: 0.741 },
+    { t: 77, v: 230.248, xf: 0.732 },
+    { t: 78, v: 234.294, xf: 0.722 },
+    { t: 79, v: 238.351, xf: 0.713 },
+    { t: 80, v: 242.421, xf: 0.703 },
+    { t: 81, v: 246.502, xf: 0.693 },
+    { t: 82, v: 250.594, xf: 0.684 },
+    { t: 83, v: 254.699, xf: 0.674 },
+    { t: 84, v: 258.815, xf: 0.664 },
+    { t: 85, v: 262.942, xf: 0.654 },
+    { t: 86, v: 267.082, xf: 0.644 },
+    { t: 87, v: 271.233, xf: 0.634 },
+    { t: 88, v: 275.395, xf: 0.623 },
+    { t: 89, v: 279.570, xf: 0.613 },
+    { t: 90, v: 283.756, xf: 0.603 },
+    { t: 91, v: 287.954, xf: 0.592 },
+    { t: 92, v: 292.163, xf: 0.581 },
+    { t: 93, v: 296.362, xf: 0.570 },
+    { t: 94, v: 300.544, xf: 0.557 },
+    { t: 95, v: 304.731, xf: 0.545 },
+    { t: 96, v: 308.921, xf: 0.532 },
+    { t: 97, v: 313.115, xf: 0.519 },
+    { t: 98, v: 317.313, xf: 0.507 },
+    { t: 99, v: 321.515, xf: 0.494 },
+    { t: 100, v: 325.720, xf: 0.494 },
+    { t: 101, v: 329.930, xf: 0.469 },
+    { t: 102, v: 334.144, xf: 0.457 },
+    { t: 103, v: 338.361, xf: 0.444 },
+    { t: 104, v: 342.582, xf: 0.432 },
+    { t: 105, v: 346.807, xf: 0.420 },
+    { t: 106, v: 351.037, xf: 0.407 },
+    { t: 107, v: 355.270, xf: 0.395 },
+    { t: 108, v: 359.506, xf: 0.382 },
+    { t: 109, v: 363.747, xf: 0.370 },
+    { t: 110, v: 367.992, xf: 0.358 },
+    { t: 111, v: 372.240, xf: 0.346 },
+    { t: 112, v: 376.493, xf: 0.333 },
+    { t: 113, v: 380.749, xf: 0.321 },
+    { t: 114, v: 385.009, xf: 0.309 },
+    { t: 115, v: 389.273, xf: 0.297 },
+    { t: 116, v: 393.541, xf: 0.285 },
+    { t: 117, v: 397.813, xf: 0.272 },
+    { t: 118, v: 402.089, xf: 0.260 },
+    { t: 119, v: 406.368, xf: 0.248 },
+    { t: 120, v: 410.652, xf: 0.236 },
+    { t: 121, v: 414.939, xf: 0.224 },
+    { t: 122, v: 419.231, xf: 0.212 },
+    { t: 123, v: 423.526, xf: 0.200 },
+    { t: 124, v: 427.825, xf: 0.188 },
+    { t: 125, v: 432.128, xf: 0.176 },
+    { t: 126, v: 436.435, xf: 0.164 },
+    { t: 127, v: 440.745, xf: 0.152 },
+    { t: 128, v: 445.060, xf: 0.140 },
+    { t: 129, v: 449.378, xf: 0.128 },
+    { t: 130, v: 453.701, xf: 0.116 },
+    { t: 131, v: 458.027, xf: 0.104 },
+    { t: 132, v: 462.357, xf: 0.093 },
+    { t: 133, v: 466.691, xf: 0.081 },
+    { t: 134, v: 471.029, xf: 0.069 },
+    { t: 135, v: 475.371, xf: 0.057 },
+    { t: 136, v: 479.717, xf: 0.045 },
+    { t: 137, v: 484.067, xf: 0.034 },
+    { t: 138, v: 488.420, xf: 0.022 },
+    { t: 139, v: 492.777, xf: 0.010 },
+
+    // Trang 7: 140 -> 213 cm
+    { t: 140, v: 497.139, xf: -0.001 },
+    { t: 141, v: 501.504, xf: -0.013 },
+    { t: 142, v: 505.873, xf: -0.025 },
+    { t: 143, v: 510.246, xf: -0.036 },
+    { t: 144, v: 514.623, xf: -0.048 },
+    { t: 145, v: 519.004, xf: -0.060 },
+    { t: 146, v: 523.388, xf: -0.071 },
+    { t: 147, v: 527.777, xf: -0.083 },
+    { t: 148, v: 532.169, xf: -0.094 },
+    { t: 149, v: 536.565, xf: -0.106 },
+    { t: 150, v: 540.966, xf: -0.117 },
+    { t: 151, v: 545.370, xf: -0.129 },
+    { t: 152, v: 549.778, xf: -0.140 },
+    { t: 153, v: 554.189, xf: -0.151 },
+    { t: 154, v: 558.605, xf: -0.163 },
+    { t: 155, v: 563.025, xf: -0.174 },
+    { t: 156, v: 567.448, xf: -0.185 },
+    { t: 157, v: 571.876, xf: -0.197 },
+    { t: 158, v: 576.307, xf: -0.208 },
+    { t: 159, v: 580.742, xf: -0.219 },
+    { t: 160, v: 585.181, xf: -0.231 },
+    { t: 161, v: 589.624, xf: -0.242 },
+    { t: 162, v: 594.071, xf: -0.253 },
+    { t: 163, v: 598.522, xf: -0.264 },
+    { t: 164, v: 602.976, xf: -0.275 },
+    { t: 165, v: 607.435, xf: -0.287 },
+    { t: 166, v: 611.897, xf: -0.298 },
+    { t: 167, v: 616.364, xf: -0.309 },
+    { t: 168, v: 620.834, xf: -0.320 },
+    { t: 169, v: 625.308, xf: -0.331 },
+    { t: 170, v: 629.786, xf: -0.342 },
+    { t: 171, v: 634.268, xf: -0.353 },
+    { t: 172, v: 638.753, xf: -0.364 },
+    { t: 173, v: 643.243, xf: -0.375 },
+    { t: 174, v: 647.737, xf: -0.386 },
+    { t: 175, v: 652.234, xf: -0.397 },
+    { t: 176, v: 656.735, xf: -0.408 },
+    { t: 177, v: 661.240, xf: -0.419 },
+    { t: 178, v: 665.749, xf: -0.430 },
+    { t: 179, v: 670.262, xf: -0.441 },
+    { t: 180, v: 674.779, xf: -0.451 },
+    { t: 181, v: 679.300, xf: -0.462 },
+    { t: 182, v: 683.825, xf: -0.473 },
+    { t: 183, v: 688.353, xf: -0.484 },
+    { t: 184, v: 692.885, xf: -0.495 },
+    { t: 185, v: 697.422, xf: -0.505 },
+    { t: 186, v: 702.020, xf: -0.519 },
+    { t: 187, v: 706.621, xf: -0.533 },
+    { t: 188, v: 711.224, xf: -0.546 },
+    { t: 189, v: 715.830, xf: -0.560 },
+    { t: 190, v: 720.439, xf: -0.573 },
+    { t: 191, v: 725.050, xf: -0.587 },
+    { t: 192, v: 729.664, xf: -0.600 },
+    { t: 193, v: 734.280, xf: -0.613 },
+    { t: 194, v: 738.899, xf: -0.626 },
+    { t: 195, v: 743.521, xf: -0.639 },
+    { t: 196, v: 748.145, xf: -0.652 },
+    { t: 197, v: 752.772, xf: -0.665 },
+    { t: 198, v: 757.402, xf: -0.677 },
+    { t: 199, v: 762.034, xf: -0.690 },
+    { t: 200, v: 766.669, xf: -0.703 },
+    { t: 201, v: 771.307, xf: -0.715 },
+    { t: 202, v: 775.947, xf: -0.727 },
+    { t: 203, v: 780.589, xf: -0.740 },
+    { t: 204, v: 785.235, xf: -0.752 },
+    { t: 205, v: 789.883, xf: -0.764 },
+    { t: 206, v: 794.533, xf: -0.776 },
+    { t: 207, v: 799.186, xf: -0.788 },
+    { t: 208, v: 803.842, xf: -0.800 },
+    { t: 209, v: 808.501, xf: -0.811 },
+    { t: 210, v: 813.162, xf: -0.823 },
+    { t: 211, v: 817.825, xf: -0.835 },
+    { t: 212, v: 822.492, xf: -0.846 },
+    { t: 213, v: 827.161, xf: -0.858 },
+
+    // Trang 8: 214 -> 287 cm
+    { t: 214, v: 831.832, xf: -0.869 },
+    { t: 215, v: 836.506, xf: -0.880 },
+    { t: 216, v: 841.183, xf: -0.891 },
+    { t: 217, v: 845.863, xf: -0.902 },
+    { t: 218, v: 850.545, xf: -0.913 },
+    { t: 219, v: 855.229, xf: -0.924 },
+    { t: 220, v: 859.917, xf: -0.935 },
+    { t: 221, v: 864.606, xf: -0.946 },
+    { t: 222, v: 869.299, xf: -0.956 },
+    { t: 223, v: 873.994, xf: -0.967 },
+    { t: 224, v: 878.692, xf: -0.977 },
+    { t: 225, v: 883.392, xf: -0.988 },
+    { t: 226, v: 888.095, xf: -0.998 },
+    { t: 227, v: 892.801, xf: -1.008 },
+    { t: 228, v: 897.509, xf: -1.018 },
+    { t: 229, v: 902.220, xf: -1.028 },
+    { t: 230, v: 906.934, xf: -1.038 },
+    { t: 231, v: 911.650, xf: -1.048 },
+    { t: 232, v: 916.368, xf: -1.058 },
+    { t: 233, v: 921.090, xf: -1.067 },
+    { t: 234, v: 925.814, xf: -1.077 },
+    { t: 235, v: 930.540, xf: -1.086 },
+    { t: 236, v: 935.270, xf: -1.096 },
+    { t: 237, v: 940.001, xf: -1.105 },
+    { t: 238, v: 944.736, xf: -1.114 },
+    { t: 239, v: 949.473, xf: -1.124 },
+    { t: 240, v: 954.213, xf: -1.133 },
+    { t: 241, v: 958.955, xf: -1.142 },
+    { t: 242, v: 963.700, xf: -1.150 },
+    { t: 243, v: 968.448, xf: -1.159 },
+    { t: 244, v: 973.198, xf: -1.168 },
+    { t: 245, v: 977.951, xf: -1.177 },
+    { t: 246, v: 982.706, xf: -1.185 },
+    { t: 247, v: 987.464, xf: -1.194 },
+    { t: 248, v: 992.225, xf: -1.202 },
+    { t: 249, v: 996.988, xf: -1.210 },
+    { t: 250, v: 1001.754, xf: -1.218 },
+    { t: 251, v: 1006.523, xf: -1.226 },
+    { t: 252, v: 1011.294, xf: -1.235 },
+    { t: 253, v: 1016.068, xf: -1.242 },
+    { t: 254, v: 1020.844, xf: -1.250 },
+    { t: 255, v: 1025.623, xf: -1.258 },
+    { t: 256, v: 1030.405, xf: -1.266 },
+    { t: 257, v: 1035.189, xf: -1.273 },
+    { t: 258, v: 1039.976, xf: -1.281 },
+    { t: 259, v: 1044.766, xf: -1.288 },
+    { t: 260, v: 1049.558, xf: -1.295 },
+    { t: 261, v: 1054.352, xf: -1.303 },
+    { t: 262, v: 1059.150, xf: -1.310 },
+    { t: 263, v: 1063.950, xf: -1.317 },
+    { t: 264, v: 1068.753, xf: -1.324 },
+    { t: 265, v: 1073.558, xf: -1.331 },
+    { t: 266, v: 1078.366, xf: -1.338 },
+    { t: 267, v: 1083.176, xf: -1.344 },
+    { t: 268, v: 1087.989, xf: -1.351 },
+    { t: 269, v: 1092.805, xf: -1.357 },
+    { t: 270, v: 1097.623, xf: -1.364 },
+    { t: 271, v: 1102.444, xf: -1.370 },
+    { t: 272, v: 1107.268, xf: -1.377 },
+    { t: 273, v: 1112.094, xf: -1.383 },
+    { t: 274, v: 1116.923, xf: -1.389 },
+    { t: 275, v: 1121.755, xf: -1.395 },
+    { t: 276, v: 1126.589, xf: -1.401 },
+    { t: 277, v: 1131.425, xf: -1.407 },
+    { t: 278, v: 1136.289, xf: -1.412 },
+    { t: 279, v: 1141.178, xf: -1.418 },
+    { t: 280, v: 1146.069, xf: -1.424 },
+    { t: 281, v: 1150.961, xf: -1.429 },
+    { t: 282, v: 1155.855, xf: -1.435 },
+    { t: 283, v: 1160.750, xf: -1.440 },
+    { t: 284, v: 1165.647, xf: -1.446 },
+    { t: 285, v: 1170.546, xf: -1.451 },
+    { t: 286, v: 1175.446, xf: -1.456 },
+    { t: 287, v: 1180.348, xf: -1.461 },
+
+    // Trang 9: 288 -> 361 cm
+    { t: 288, v: 1185.251, xf: -1.466 },
+    { t: 289, v: 1190.156, xf: -1.471 },
+    { t: 290, v: 1195.063, xf: -1.476 },
+    { t: 291, v: 1199.971, xf: -1.480 },
+    { t: 292, v: 1204.880, xf: -1.485 },
+    { t: 293, v: 1209.792, xf: -1.489 },
+    { t: 294, v: 1214.705, xf: -1.494 },
+    { t: 295, v: 1219.619, xf: -1.498 },
+    { t: 296, v: 1224.535, xf: -1.502 },
+    { t: 297, v: 1229.453, xf: -1.506 },
+    { t: 298, v: 1234.372, xf: -1.511 },
+    { t: 299, v: 1239.292, xf: -1.514 },
+    { t: 300, v: 1244.215, xf: -1.518 },
+    { t: 301, v: 1249.139, xf: -1.522 },
+    { t: 302, v: 1254.064, xf: -1.526 },
+    { t: 303, v: 1258.991, xf: -1.530 },
+    { t: 304, v: 1263.920, xf: -1.533 },
+    { t: 305, v: 1268.850, xf: -1.536 },
+    { t: 306, v: 1273.782, xf: -1.540 },
+    { t: 307, v: 1278.715, xf: -1.543 },
+    { t: 308, v: 1283.650, xf: -1.546 },
+    { t: 309, v: 1288.587, xf: -1.549 },
+    { t: 310, v: 1293.525, xf: -1.552 },
+    { t: 311, v: 1298.464, xf: -1.555 },
+    { t: 312, v: 1303.406, xf: -1.558 },
+    { t: 313, v: 1308.349, xf: -1.561 },
+    { t: 314, v: 1313.293, xf: -1.563 },
+    { t: 315, v: 1318.239, xf: -1.566 },
+    { t: 316, v: 1323.187, xf: -1.568 },
+    { t: 317, v: 1328.136, xf: -1.571 },
+    { t: 318, v: 1333.086, xf: -1.573 },
+    { t: 319, v: 1338.039, xf: -1.575 },
+    { t: 320, v: 1342.993, xf: -1.577 },
+    { t: 321, v: 1347.948, xf: -1.579 },
+    { t: 322, v: 1352.905, xf: -1.581 },
+    { t: 323, v: 1357.864, xf: -1.583 },
+    { t: 324, v: 1362.824, xf: -1.585 },
+    { t: 325, v: 1367.786, xf: -1.587 },
+    { t: 326, v: 1372.749, xf: -1.588 },
+    { t: 327, v: 1377.714, xf: -1.590 },
+    { t: 328, v: 1382.681, xf: -1.591 },
+    { t: 329, v: 1387.649, xf: -1.592 },
+    { t: 330, v: 1392.619, xf: -1.594 },
+    { t: 331, v: 1397.590, xf: -1.595 },
+    { t: 332, v: 1402.563, xf: -1.596 },
+    { t: 333, v: 1407.537, xf: -1.597 },
+    { t: 334, v: 1412.513, xf: -1.598 },
+    { t: 335, v: 1417.491, xf: -1.598 },
+    { t: 336, v: 1422.470, xf: -1.599 },
+    { t: 337, v: 1427.451, xf: -1.600 },
+    { t: 338, v: 1432.433, xf: -1.600 },
+    { t: 339, v: 1437.417, xf: -1.601 },
+    { t: 340, v: 1442.402, xf: -1.601 },
+    { t: 341, v: 1447.390, xf: -1.601 },
+    { t: 342, v: 1452.378, xf: -1.601 },
+    { t: 343, v: 1457.368, xf: -1.602 },
+    { t: 344, v: 1462.360, xf: -1.602 },
+    { t: 345, v: 1467.354, xf: -1.601 },
+    { t: 346, v: 1472.349, xf: -1.601 },
+    { t: 347, v: 1477.345, xf: -1.601 },
+    { t: 348, v: 1482.343, xf: -1.601 },
+    { t: 349, v: 1487.343, xf: -1.600 },
+    { t: 350, v: 1492.344, xf: -1.600 },
+    { t: 351, v: 1497.347, xf: -1.599 },
+    { t: 352, v: 1502.351, xf: -1.598 },
+    { t: 353, v: 1507.358, xf: -1.597 },
+    { t: 354, v: 1512.365, xf: -1.596 },
+    { t: 355, v: 1517.374, xf: -1.595 },
+    { t: 356, v: 1522.385, xf: -1.594 },
+    { t: 357, v: 1527.397, xf: -1.593 },
+    { t: 358, v: 1532.411, xf: -1.592 },
+    { t: 359, v: 1537.427, xf: -1.591 },
+    { t: 360, v: 1542.444, xf: -1.589 },
+    { t: 361, v: 1547.463, xf: -1.588 },
+
+    // Trang 10: 362 -> 410 cm
+    { t: 362, v: 1552.483, xf: -1.586 },
+    { t: 363, v: 1557.505, xf: -1.584 },
+    { t: 364, v: 1562.528, xf: -1.583 },
+    { t: 365, v: 1567.553, xf: -1.581 },
+    { t: 366, v: 1572.580, xf: -1.579 },
+    { t: 367, v: 1577.608, xf: -1.577 },
+    { t: 368, v: 1582.637, xf: -1.575 },
+    { t: 369, v: 1587.669, xf: -1.572 },
+    { t: 370, v: 1592.702, xf: -1.570 },
+    { t: 371, v: 1597.808, xf: -1.563 },
+    { t: 372, v: 1602.915, xf: -1.557 },
+    { t: 373, v: 1608.022, xf: -1.551 },
+    { t: 374, v: 1613.128, xf: -1.544 },
+    { t: 375, v: 1618.235, xf: -1.538 },
+    { t: 376, v: 1623.342, xf: -1.531 },
+    { t: 377, v: 1628.449, xf: -1.525 },
+    { t: 378, v: 1633.555, xf: -1.518 },
+    { t: 379, v: 1638.662, xf: -1.512 },
+    { t: 380, v: 1643.769, xf: -1.505 },
+    { t: 381, v: 1648.875, xf: -1.499 },
+    { t: 382, v: 1653.982, xf: -1.492 },
+    { t: 383, v: 1659.089, xf: -1.486 },
+    { t: 384, v: 1664.196, xf: -1.479 },
+    { t: 385, v: 1669.302, xf: -1.473 },
+    { t: 386, v: 1674.409, xf: -1.466 },
+    { t: 387, v: 1679.516, xf: -1.460 },
+    { t: 388, v: 1684.622, xf: -1.453 },
+    { t: 389, v: 1689.729, xf: -1.447 },
+    { t: 390, v: 1694.836, xf: -1.441 },
+    { t: 391, v: 1699.943, xf: -1.434 },
+    { t: 392, v: 1705.049, xf: -1.428 },
+    { t: 393, v: 1710.156, xf: -1.421 },
+    { t: 394, v: 1715.263, xf: -1.415 },
+    { t: 395, v: 1720.369, xf: -1.408 },
+    { t: 396, v: 1725.476, xf: -1.402 },
+    { t: 397, v: 1730.583, xf: -1.395 },
+    { t: 398, v: 1735.690, xf: -1.389 },
+    { t: 399, v: 1740.796, xf: -1.382 },
+    { t: 400, v: 1745.903, xf: -1.376 },
+    { t: 401, v: 1751.010, xf: -1.369 },
+    { t: 402, v: 1756.116, xf: -1.363 },
+    { t: 403, v: 1761.223, xf: -1.356 },
+    { t: 404, v: 1766.330, xf: -1.350 },
+    { t: 405, v: 1771.437, xf: -1.343 },
+    { t: 406, v: 1776.543, xf: -1.337 },
+    { t: 407, v: 1781.650, xf: -1.331 },
+    { t: 408, v: 1786.757, xf: -1.324 },
+    { t: 409, v: 1791.863, xf: -1.318 },
+    { t: 410, v: 1796.970, xf: -1.311 }
+  ];
+
+  // Quản lý API Key
+  window.onload = () => {
+    const saved = localStorage.getItem("gemini_api_key");
+    if (saved) document.getElementById("apiKeyInput").value = saved;
+  };
+  function toggleSettings() {
+    document.getElementById("settingsPanel").classList.toggle("hidden");
+  }
+  function saveApiKey() {
+    const key = document.getElementById("apiKeyInput").value.trim();
+    localStorage.setItem("gemini_api_key", key);
+    document.getElementById("apiStatus").textContent = key ? "✅ Đã lưu API Key!" : "Đã xóa Key.";
+  }
+
+  // Nội suy tuyến tính bảng SI-03
+  function interpolate(Tcm) {
+    if (Tcm <= SI03_TABLE[0].t) return { v: SI03_TABLE[0].v, xf: SI03_TABLE[0].xf };
+    const last = SI03_TABLE[SI03_TABLE.length - 1];
+    if (Tcm >= last.t) return { v: last.v, xf: last.xf };
+    for (let i = 0; i < SI03_TABLE.length - 1; i++) {
+      const a = SI03_TABLE[i], b = SI03_TABLE[i + 1];
+      if (Tcm >= a.t && Tcm <= b.t) {
+        const ratio = (Tcm - a.t) / (b.t - a.t);
+        return {
+          v: a.v + ratio * (b.v - a.v),
+          xf: a.xf + ratio * (b.xf - a.xf)
+        };
+      }
+    }
+    return { v: 0, xf: 0 };
+  }
+
+  // Tính 1 trạng thái theo 5 bước SI-03
+  function computeState(idx) {
+    const num = id => parseFloat(document.getElementById(id + idx).value);
+    const mL = num("mL"), mR = num("mR");
+    const gL = num("gL"), gR = num("gR");
+    const dL = num("dL"), dR = num("dR");
+    const rho = num("rho") || 1.000;
+    const p = num("p") || 0;
+
+    if ([mL, mR, gL, gR, dL, dR].some(isNaN)) return null;
+
+    const Tm = (mL + mR) / 2;
+    const Tg = (gL + gR) / 2;
+    const Td = (dL + dR) / 2;
+    const Ttb = (Tm + 6 * Tg + Td) / 8; // cm
+
+    // Hiệu chỉnh độ chúi sơ bộ bằng Xf
+    const init = interpolate(Ttb);
+    const LBM = SHIP.Lm + SHIP.Ld; // Khoảng cách giữa thước mũi và lái (32m)
+    const trim = (Td - Tm) / 100;  // Độ chúi (m)
+    const dT_cm = (trim * init.xf / LBM) * 100;
+    const Tf = Ttb + dT_cm;
+
+    const final = interpolate(Tf);
+    const D = final.v * rho;
+    return { Tm, Tg, Td, Ttb, Tf, V: final.v, xf: final.xf, rho, D, p, net: D - p };
+  }
+
+  let lastResult = null;
+  function calculate() {
+    const s1 = computeState("1");
+    const s2 = computeState("2");
+    if (!s1 || !s2) {
+      alert("Vui lòng nhập đủ 6 số đo mớn nước cho cả Sà lan nổi (1) và Sà lan có hàng (2).");
+      return;
+    }
+    const Ph = s2.net - s1.net;
+    lastResult = { s1, s2, Ph };
+
+    document.getElementById("resultPanel").classList.remove("hidden");
+    document.getElementById("phOutput").textContent = Ph.toFixed(2) + " tấn";
+    document.getElementById("outT1").textContent = `${s1.Ttb.toFixed(2)} / ${s1.Tf.toFixed(2)} cm`;
+    document.getElementById("outD1").textContent = `${s1.V.toFixed(2)} m³ / ${s1.D.toFixed(2)} t`;
+    document.getElementById("outT2").textContent = `${s2.Ttb.toFixed(2)} / ${s2.Tf.toFixed(2)} cm`;
+    document.getElementById("outD2").textContent = `${s2.V.toFixed(2)} m³ / ${s2.D.toFixed(2)} t`;
+    document.getElementById("outNet").textContent = `${s2.net.toFixed(2)} - ${s1.net.toFixed(2)} = ${Ph.toFixed(2)} t`;
+  }
+
+  // Nén ảnh trước khi gửi Gemini
+  function compressImage(file, maxW = 1280, quality = 0.75) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          resolve(dataUrl.split(",")[1]);
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Gọi Gemini OCR đọc ảnh mớn nước
+  async function handleImageOCR(input, idx) {
+    const file = input.files[0];
+    if (!file) return;
+    const key = localStorage.getItem("gemini_api_key");
+    const statusEl = document.getElementById("status" + idx);
+    if (!key) {
+      statusEl.textContent = "⚠️ Chưa có API Key! Bấm ⚙️ API góc trên phải để dán Key.";
+      return;
+    }
+
+    statusEl.textContent = "⏳ Đang nén ảnh và gửi Gemini đọc số...";
+    try {
+      const base64 = await compressImage(file);
+      const prompt = `Bạn là trợ lý đo mớn nước sà lan. Đọc các số đo mớn nước (chuyển về đơn vị cm nếu ảnh ghi m), tỷ trọng nước rho và khối lượng biến động P nếu có trong ảnh. Chỉ trả về đúng JSON dạng: {"mL":number|null,"mR":number|null,"gL":number|null,"gR":number|null,"dL":number|null,"dR":number|null,"rho":number|null,"p":number|null}`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: "image/jpeg", data: base64 } }
+            ]
+          }]
+        })
+      });
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error("AI không trả về JSON hợp lệ.");
+      const parsed = JSON.parse(jsonMatch[0]);
+
+      ["mL","mR","gL","gR","dL","dR","rho","p"].forEach(k => {
+        if (parsed[k] !== null && parsed[k] !== undefined) {
+          document.getElementById(k + idx).value = parsed[k];
+        }
+      });
+      statusEl.textContent = "✅ Đã điền số từ ảnh! Hãy kiểm tra lại trước khi bấm Tính.";
+    } catch (err) {
+      statusEl.textContent = "❌ Lỗi đọc ảnh: " + err.message;
+    }
+    input.value = "";
+  }
+
+  // Rà soát sai số bằng Gemini AI
+  async function aiAudit() {
+    if (!lastResult) calculate();
+    if (!lastResult) return;
+    const key = localStorage.getItem("gemini_api_key");
+    const box = document.getElementById("aiFeedback");
+    box.classList.remove("hidden");
+    if (!key) {
+      box.textContent = "⚠️ Chưa nhập Gemini API Key ở nút ⚙️ API.";
+      return;
+    }
+    box.textContent = "⏳ Gemini đang kiểm tra số liệu bất thường...";
+    try {
+      const prompt = `Sà lan SG-7092 (mớn thiết kế tối đa 370 cm). Kiểm tra ngắn gọn xem kết quả đo mớn nước sau có điểm gì bất thường (chúi ngược, ưỡn/võng quá mức, tỷ trọng nước, hoặc quên trừ dầu/dằn P) không? Trả lời tiếng Việt ngắn gọn dưới 5 dòng:\n` + JSON.stringify(lastResult);
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await res.json();
+      box.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Không có phản hồi.";
+    } catch (err) {
+      box.textContent = "❌ Lỗi kết nối AI: " + err.message;
+    }
+  }
+</script>
+</body>
+</html>
