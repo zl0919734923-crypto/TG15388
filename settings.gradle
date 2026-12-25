@@ -1,0 +1,15 @@
+Calculator-TG15388/
+├── .github/
+│   └── workflows/
+│       └── build.yml
+├── app/
+│   ├── build.gradle
+│   └── src/
+│       └── main/
+│           ├── AndroidManifest.xml
+│           ├── assets/
+│           │   └── index.html       <-- Dán code mẫu từ tài liệu số 2 vào đây
+│           └── java/com/tg15388/calculator/
+│               └── MainActivity.kt
+├── build.gradle
+└── settings.gradle
